@@ -4,26 +4,34 @@ import StoreKit
 final class PurchaselyClient {
     private let queue = DispatchQueue(label: "com.purchaselykit.client", attributes: .concurrent)
     private let storeKit: StoreKitProviding
+    private let receiptValidator: PurchaselyReceiptValidator
     private let observerStore = PurchaselyObserverStore()
 
     private var configuredProductIds = Set<String>()
     private var entitlementMapping = [String: Set<String>]()
+    private var receiptValidationConfiguration: PurchaselyReceiptValidationConfiguration?
     private var callbackQueue = DispatchQueue.main
     private var cachedProducts = [String: Product]()
     private var transactionUpdatesTask: Task<Void, Never>?
 
-    init(storeKit: StoreKitProviding = StoreKitProvider()) {
+    init(
+        storeKit: StoreKitProviding = StoreKitProvider(),
+        receiptValidator: PurchaselyReceiptValidator = PurchaselyReceiptValidator()
+    ) {
         self.storeKit = storeKit
+        self.receiptValidator = receiptValidator
     }
 
     func configure(
         productIds: Set<String>,
         entitlementMapping: [String: Set<String>],
+        receiptValidation: PurchaselyReceiptValidationConfiguration?,
         callbackQueue: DispatchQueue
     ) {
         queue.sync(flags: .barrier) {
             self.configuredProductIds = productIds
             self.entitlementMapping = entitlementMapping
+            self.receiptValidationConfiguration = receiptValidation
             self.callbackQueue = callbackQueue
             self.cachedProducts.removeAll()
         }
@@ -115,6 +123,26 @@ final class PurchaselyClient {
                 let entitlements = await currentEntitlements()
                 notifyEntitlementObservers(entitlements)
                 complete(.success(entitlements), completion: completion)
+            } catch {
+                complete(.failure(.storeKit(error)), completion: completion)
+            }
+        }
+    }
+
+    func validateReceipt(
+        completion: @escaping (Result<PurchaselyReceiptValidationResult, PurchaselyError>) -> Void
+    ) {
+        Task {
+            guard let configuration = receiptValidationConfigurationSnapshot() else {
+                complete(.failure(.receiptValidationNotConfigured), completion: completion)
+                return
+            }
+
+            do {
+                let result = try await receiptValidator.validate(configuration: configuration)
+                complete(.success(result), completion: completion)
+            } catch let error as PurchaselyError {
+                complete(.failure(error), completion: completion)
             } catch {
                 complete(.failure(.storeKit(error)), completion: completion)
             }
@@ -245,6 +273,10 @@ final class PurchaselyClient {
 
     private func callbackQueueSnapshot() -> DispatchQueue {
         queue.sync { callbackQueue }
+    }
+
+    private func receiptValidationConfigurationSnapshot() -> PurchaselyReceiptValidationConfiguration? {
+        queue.sync { receiptValidationConfiguration }
     }
 
     private func cachedProductSnapshot(productId: String) -> Product? {

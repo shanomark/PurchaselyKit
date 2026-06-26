@@ -8,12 +8,14 @@ public enum Purchasely {
     public static func configure(
         productIds: Set<String>,
         entitlementMapping: [String: Set<String>] = [:],
+        receiptValidation: PurchaselyReceiptValidationConfiguration? = nil,
         callbackQueue: DispatchQueue = .main
     ) {
         lock.lock()
         client.configure(
             productIds: productIds,
             entitlementMapping: entitlementMapping,
+            receiptValidation: receiptValidation,
             callbackQueue: callbackQueue
         )
         lock.unlock()
@@ -59,6 +61,15 @@ public enum Purchasely {
         let currentClient = client
         lock.unlock()
         currentClient.restorePurchases(completion: completion)
+    }
+
+    public static func validateReceipt(
+        completion: @escaping (Result<PurchaselyReceiptValidationResult, PurchaselyError>) -> Void
+    ) {
+        lock.lock()
+        let currentClient = client
+        lock.unlock()
+        currentClient.validateReceipt(completion: completion)
     }
 
     @discardableResult

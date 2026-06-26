@@ -67,6 +67,10 @@ public struct PurchaselyPurchaseResult: Equatable, Sendable {
 
 public enum PurchaselyError: Error, Equatable, Sendable {
     case notConfigured
+    case receiptValidationNotConfigured
+    case receiptNotFound
+    case receiptValidationNetworkFailure
+    case receiptValidationInvalidResponse
     case productNotFound(String)
     case userCancelled
     case pending
@@ -77,6 +81,10 @@ public enum PurchaselyError: Error, Equatable, Sendable {
     public static func == (lhs: PurchaselyError, rhs: PurchaselyError) -> Bool {
         switch (lhs, rhs) {
         case (.notConfigured, .notConfigured),
+             (.receiptValidationNotConfigured, .receiptValidationNotConfigured),
+             (.receiptNotFound, .receiptNotFound),
+             (.receiptValidationNetworkFailure, .receiptValidationNetworkFailure),
+             (.receiptValidationInvalidResponse, .receiptValidationInvalidResponse),
              (.userCancelled, .userCancelled),
              (.pending, .pending),
              (.unknownPurchaseResult, .unknownPurchaseResult):

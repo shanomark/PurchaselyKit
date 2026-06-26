@@ -1,5 +1,6 @@
 .build/
 .swiftpm/
+.cocoapods-cache/
 DerivedData/
 Pods/
 *.xcworkspace

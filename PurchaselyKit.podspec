@@ -1,11 +1,11 @@
 Pod::Spec.new do |spec|
   spec.name = "PurchaselyKit"
-  spec.version = "0.1.0"
+  spec.version = "0.1.1"
   spec.summary = "A StoreKit 2 wrapper with block-based APIs."
   spec.description = <<-DESC
     PurchaselyKit wraps StoreKit 2 product loading, purchasing, restoring,
-    transaction observation, and entitlement calculation behind a Swift
-    block-based API.
+    transaction observation, entitlement calculation, and app-side receipt
+    validation behind a Swift block-based API.
   DESC
   spec.homepage = "https://github.com/shanomark/PurchaselyKit"
   spec.license = { :type => "MIT", :file => "LICENSE" }

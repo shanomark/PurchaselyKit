@@ -9,13 +9,13 @@ PurchaselyKit is a StoreKit 2 wrapper for iOS 15.6+ with Swift block-based APIs.
 Add this repository in Xcode:
 
 ```swift
-.package(url: "https://github.com/shanomark/PurchaselyKit.git", from: "0.1.0")
+.package(url: "https://github.com/shanomark/PurchaselyKit.git", from: "0.1.1")
 ```
 
 ### CocoaPods
 
 ```ruby
-pod "PurchaselyKit", "~> 0.1.0"
+pod "PurchaselyKit", "~> 0.1.1"
 ```
 
 ## Quick Start
@@ -33,7 +33,11 @@ Purchasely.configure(
         "premium_monthly": ["premium"],
         "premium_yearly": ["premium"],
         "lifetime": ["premium"]
-    ]
+    ],
+    receiptValidation: PurchaselyReceiptValidationConfiguration(
+        sharedSecret: "app_shared_secret",
+        environment: .automatic
+    )
 )
 
 Purchasely.start()
@@ -63,6 +67,57 @@ let token = Purchasely.observeEntitlements { entitlements in
 token.cancel()
 ```
 
+## Receipt Validation
+
+PurchaselyKit can validate the local App Store receipt from the app by calling
+Apple's `verifyReceipt` endpoint.
+
+```swift
+Purchasely.configure(
+    productIds: ["premium_monthly"],
+    entitlementMapping: [
+        "premium_monthly": ["premium"]
+    ],
+    receiptValidation: PurchaselyReceiptValidationConfiguration(
+        sharedSecret: "app_shared_secret",
+        environment: .automatic
+    )
+)
+
+Purchasely.validateReceipt { result in
+    switch result {
+    case .success(let receipt):
+        guard receipt.isValid else {
+            return
+        }
+
+        let activeSubscriptions = receipt.latestReceiptInfo.filter {
+            $0.isActive
+        }
+
+        print(activeSubscriptions)
+    case .failure(let error):
+        print(error)
+    }
+}
+```
+
+Supported environments:
+
+```swift
+.production
+.sandbox
+.automatic
+```
+
+`.automatic` calls production first and retries sandbox when Apple returns
+`21007`. It also retries production when Apple returns `21008`.
+
+Storing the shared secret in an app is convenient but not the strongest security
+model because the secret can be extracted from the app binary. For high-value
+subscriptions or multi-platform entitlement sync, use your own server with App
+Store Server API or server-side receipt validation.
+
 ## Scope
 
 - Product loading
@@ -71,5 +126,6 @@ token.cancel()
 - Transaction observation
 - Current entitlement calculation
 - Observer blocks for entitlement changes
+- App-side receipt validation with configurable production, sandbox, or automatic environment
 
-Server-side verification is intentionally left as an integration point for a future version.
+Server-side verification remains the recommended integration point for stronger security.
